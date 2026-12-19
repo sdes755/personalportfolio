@@ -1,12 +1,10 @@
-import PortfolioPage from './components/PortfolioPage'
-import { MotionPrefProvider } from './hooks/useMotionPref'
+import { MotionConfig } from "motion/react"
+import PortfolioPage from "./components/PortfolioPage"
 
-function App() {
+export default function App() {
   return (
-    <MotionPrefProvider>
+    <MotionConfig reducedMotion="user">
       <PortfolioPage />
-    </MotionPrefProvider>
+    </MotionConfig>
   )
 }
-
-export default App

@@ -2,9 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sahan De Silva</title>
+    <meta name="description" content="Sahan De Silva, Graduate Software Engineer at Orion Health in Auckland, New Zealand. Software Engineering and Finance graduate of the University of Auckland." />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f6f8" />
+    <script>
+      // Set the theme before first paint: the visitor's choice, else the system's.
+      ;(function () {
+        var saved = null
+        try { saved = localStorage.getItem("theme") } catch (e) {}
+        var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches
+        document.documentElement.dataset.theme = dark ? "dark" : "light"
+        document.querySelector('meta[name="theme-color"]').content = dark ? "#0e0c0a" : "#f4f6f8"
+      })()
+    </script>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Sahan De Silva" />
+    <meta property="og:description" content="Graduate Software Engineer at Orion Health in Auckland, New Zealand. Software Engineering and Finance graduate of the University of Auckland." />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/png" href="/logo.png" />
   </head>
   <body>
     <div id="root"></div>
