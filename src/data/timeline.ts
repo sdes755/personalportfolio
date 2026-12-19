@@ -102,6 +102,7 @@ export const timeline: TimelineItem[] = [
     subtitle: "Lead Maths Tutor",
     spans: [[month(2023, 2), NOW]],
     milestones: [{ at: month(2024, 1), label: "Promoted to\nLead Maths Tutor" }],
+    accent: true,
     when: "2023 – Present",
     summary: "Leading small-group maths tuition, mentoring students and coordinating other tutors.",
     points: [
@@ -201,7 +202,6 @@ export const timeline: TimelineItem[] = [
       { at: month(2024, 11), label: "Dean's List" },
       { at: month(2026, 11), label: "Graduated\nFirst Class Honours" },
     ],
-    accent: true,
     when: "Mar 2022 – Nov 2026",
     award: "Dean's Honours List, 2023 and 2024 · Graduated with First Class Honours",
     summary:
