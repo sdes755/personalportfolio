@@ -1,48 +1,86 @@
-import { useCallback, useState } from "react"
-import { AnimatePresence } from "framer-motion"
-import { useReducedMotionPref as useReducedMotion } from "@/hooks/useMotionPref"
-import BootLoader from "@/components/layout/BootLoader"
-import Navbar from "@/components/layout/Navbar"
-import Footer from "@/components/layout/Footer"
-import Hero from "@/components/sections/Hero"
-import TechStack from "@/components/sections/TechStack"
-import Projects from "@/components/sections/Projects"
-import Experience from "@/components/sections/Experience"
-import Education from "@/components/sections/Education"
-import Stats from "@/components/sections/Stats"
+import { useEffect, useState } from "react"
+import Hero from "@/components/ledger/Hero"
+import Section from "@/components/ledger/Section"
+import YearGrid from "@/components/ledger/YearGrid"
+import Tape from "@/components/ledger/Tape"
+import Torch from "@/components/ledger/Torch"
+import ThemeToggle from "@/components/ledger/ThemeToggle"
 import Contact from "@/components/sections/Contact"
+import { profile, socials } from "@/data/profile"
 
-const BOOT_FLAG = "portfolio-booted"
+const buildDate = new Date(__BUILD_DATE__)
+const inAuckland = (d: Date, opts: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-NZ", { ...opts, timeZone: "Pacific/Auckland" }).format(d)
+const revision = `v${inAuckland(buildDate, { year: "numeric" })}.${inAuckland(buildDate, { month: "2-digit" })}`
+const reconciled = new Intl.DateTimeFormat("en-NZ", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Pacific/Auckland",
+}).format(buildDate)
+
+// Launching for 2027; from then on it follows the current year.
+const copyrightYear = Math.max(2027, Number(inAuckland(new Date(), { year: "numeric" })))
 
 export default function PortfolioPage() {
-  const reducedMotion = useReducedMotion()
-  const [booted, setBooted] = useState(
-    () => reducedMotion || sessionStorage.getItem(BOOT_FLAG) === "1",
-  )
+  const [openId, setOpenId] = useState<string | null>(null)
 
-  const handleBootDone = useCallback(() => {
-    sessionStorage.setItem(BOOT_FLAG, "1")
-    setBooted(true)
+  // The browser looks for #contact etc. before React has drawn the page, so
+  // jump to the linked section ourselves once it exists and the fonts are in.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    if (!id) return
+    document.fonts.ready.then(() => document.getElementById(id)?.scrollIntoView())
   }, [])
 
   return (
-    <>
-      <AnimatePresence>{!booted && <BootLoader onDone={handleBootDone} />}</AnimatePresence>
-      {booted && (
-        <>
-          <Navbar />
-          <main>
-            <Hero />
-            <TechStack />
-            <Projects />
-            <Experience />
-            <Education />
-            <Stats />
+    <div className="page">
+      <Torch />
+      <ThemeToggle />
+      <div className="layout">
+        <main>
+          <Hero />
+
+          <Section id="timeline" label="Timeline" totals major>
+            <YearGrid openId={openId} onOpenChange={setOpenId} />
+          </Section>
+
+          <Section id="contact" label="Contact" totals major>
             <Contact />
-          </main>
-          <Footer />
-        </>
-      )}
-    </>
+          </Section>
+
+          <Section id="elsewhere" label="Elsewhere" plain>
+            <ul className="elsewhere link-draw">
+              {socials.map((s) => (
+                <li key={s.label}>
+                  <a
+                    href={s.href}
+                    target={s.external ? "_blank" : undefined}
+                    rel={s.external ? "noopener noreferrer" : undefined}
+                  >
+                    {s.label}
+                    {s.external && (
+                      <span className="arrow" aria-hidden="true">
+                        {" "}
+                        ↗
+                      </span>
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        </main>
+        <Tape />
+      </div>
+      <footer className="colophon num">
+        <span>
+          © {copyrightYear} {profile.name}. All rights reserved.
+        </span>
+        <span>
+          Statement {revision} · last reconciled {reconciled}
+        </span>
+      </footer>
+    </div>
   )
 }
