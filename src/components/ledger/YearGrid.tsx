@@ -93,6 +93,33 @@ export default function YearGrid({ openId, onOpenChange }: YearGridProps) {
         ms.dataset.side = side
       }
 
+      // neighbours on the same side of a bar must not run into each other: turn
+      // the earlier one to the left of its tick, or else the later one to the right
+      for (const track of el.querySelectorAll<HTMLElement>(".yg-track")) {
+        const edge = track.getBoundingClientRect()
+        for (const band of [".is-above", ".is-below"]) {
+          const marks = [...track.querySelectorAll<HTMLElement>(`.yg-ms${band}`)]
+          const span = (ms: HTMLElement) => {
+            const tick = ms.getBoundingClientRect().left
+            const reach = 30 + (ms.querySelector<HTMLElement>(":scope > span")?.offsetWidth ?? 0)
+            return ms.dataset.side === "left" ? [tick - reach, tick] : [tick, tick + reach]
+          }
+          const clash = (a?: HTMLElement, b?: HTMLElement) =>
+            !!a && !!b && span(a)[1] + 8 > span(b)[0]
+          for (let i = 1; i < marks.length; i++) {
+            const [before, a, b, after] = [marks[i - 2], marks[i - 1], marks[i], marks[i + 1]]
+            if (!clash(a, b)) continue
+            const was = a.dataset.side
+            a.dataset.side = "left"
+            if (span(a)[0] >= edge.left && !clash(before, a) && !clash(a, b)) continue
+            a.dataset.side = was
+            const wasB = b.dataset.side
+            b.dataset.side = "right"
+            if (span(b)[1] > bounds.right || clash(a, b) || clash(b, after)) b.dataset.side = wasB
+          }
+        }
+      }
+
       // a year label that would run into "Now" keeps its line but hides its text
       const now = el.querySelector(".yg-tick.is-now")?.getBoundingClientRect()
       for (const tick of el.querySelectorAll<HTMLElement>(".yg-tick:not(.is-now)")) {

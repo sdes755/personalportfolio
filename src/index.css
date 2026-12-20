@@ -749,6 +749,14 @@ main {
     height: 88px;
     margin-top: calc(1rem + var(--pad-top, 0px));
   }
+  /* a callout that wraps to two lines needs headroom below the title */
+  .yg-track:has(.yg-ms.is-above[data-wrap]) {
+    margin-top: calc(1rem + 20px);
+  }
+  /* row titles pass right under the years here, so hide them more fully */
+  .yg-axis::before {
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+  }
   /* no room to the right of the line on phones, so "Now" sits to its left */
   .yg-tick.is-now {
     padding: 0 6px 0 0;
