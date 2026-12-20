@@ -213,11 +213,50 @@ main {
 /* ── Year grid ─────────────────────────────────────────
    Roles, projects and study on one timeline. Bars draw in, ongoing bars run
    past a dashed "Now" line and fade, highlights get star-chart callouts. */
-.yg {
+.yg,
+.yg-intro {
   --label: 9rem;
   --chev: 2rem;
 }
+.yg {
+  position: relative;
+  isolation: isolate;
+}
+.yg-intro {
+  margin-bottom: 1rem;
+}
+/* year guides: they run behind everything, starting where the axis ticks end */
+.yg-lines {
+  position: absolute;
+  inset: 36px 0 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 300ms var(--ease);
+}
+.yg-lines .yg-guides {
+  grid-column: 2;
+  position: relative;
+  height: 100%;
+}
+/* rows only draw their own lines on phones */
+.yg-track .yg-guides {
+  display: none;
+}
+.yg-guides i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.yg-guides i.is-now {
+  border-left: 1px dashed color-mix(in srgb, var(--ink) 55%, transparent);
+}
+/* step back while a row's details are being read */
+.has-open .yg-lines {
+  opacity: 0.5;
+}
 .yg-axis,
+.yg-lines,
 .yg-head {
   display: grid;
   grid-template-columns: var(--label) minmax(0, 1fr) var(--chev);
@@ -447,12 +486,6 @@ main {
 }
 .yg-bar.is-project.is-ongoing {
   border-right: 0;
-}
-.yg-nowline {
-  position: absolute;
-  top: -6px;
-  bottom: -6px;
-  border-left: 1px dashed color-mix(in srgb, var(--ink) 55%, transparent);
 }
 .is-drawing .yg-bar {
   transform: scaleX(0);
@@ -727,11 +760,22 @@ main {
 
 /* phones: label and chevron on top, track full width below */
 @media (max-width: 640px) {
-  .yg {
+  .yg,
+  .yg-intro {
     --label: 0px;
   }
   .yg-axis {
     grid-template-columns: 0 minmax(0, 1fr) 0;
+  }
+  /* titles sit above the bars here, so full-length lines would cross them:
+     each row draws its own, from under the title to the row's edge */
+  .yg-lines {
+    display: none;
+  }
+  .yg-track .yg-guides {
+    display: block;
+    position: absolute;
+    inset: calc(-0.375rem - var(--pad-top, 0px)) 0 calc(-0.25rem - var(--pad-bottom, 0px));
   }
   .yg-head {
     grid-template-columns: minmax(0, 1fr) var(--chev);
@@ -762,7 +806,7 @@ main {
     padding: 0 6px 0 0;
     border-left: 0;
     border-right: 1px dashed color-mix(in srgb, var(--ink) 55%, transparent);
-    translate: -100% 0;
+    translate: calc(-100% + 1px) 0;
   }
   .yg-body {
     padding-right: 0;
@@ -778,7 +822,7 @@ main {
   top: 2rem;
   align-self: start;
   margin-top: 6.5rem;
-  padding: 0.75rem 0.875rem 1.25rem;
+  padding: 0.75rem 0.875rem 0;
   border: 1px solid var(--rule);
   border-bottom: 0;
   background: var(--paper);
@@ -1286,6 +1330,273 @@ a.btn-accent:hover {
   }
 }
 
+/* ── Football ───────────────────────────────────────── */
+.shirt-number {
+  fill: var(--paper);
+  font: 600 9px var(--font-sans);
+}
+.pitch-lines {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+
+/* the scoresheet rolls up from the bottom, the roll thickening as it goes */
+.tape-head {
+  width: 100%;
+  padding: 0 0 0.375rem;
+  border-width: 0 0 1px;
+  background: none;
+  text-align: left;
+}
+/* the whole sheet is the click target once it can be rolled */
+.tape-head:enabled {
+  cursor: pointer;
+}
+.tape-head:enabled::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.tape-head:focus-visible {
+  outline: none;
+}
+.tape-head:focus-visible::after {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.tape-body {
+  padding-bottom: 1.25rem;
+  overflow: hidden;
+}
+.tape::after {
+  transition: opacity 200ms;
+}
+.tape.is-rolled::after {
+  opacity: 0;
+}
+.tape-roll {
+  position: absolute;
+  left: -5px;
+  right: -5px;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  height: 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--paper) 88%, var(--fg)),
+    var(--paper) 35%,
+    var(--paper) 55%,
+    color-mix(in srgb, var(--paper) 80%, var(--fg))
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--fg) 14%, transparent),
+    0 -2px 5px color-mix(in srgb, #000 8%, transparent),
+    0 3px 6px color-mix(in srgb, #000 12%, transparent);
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.tape-roll span {
+  opacity: var(--label, 0);
+}
+.tape-roll i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--fg) 45%, transparent);
+}
+
+/* desktop: the course shares the side column with the scoresheet, behind it */
+.course,
+.tape {
+  grid-area: 1 / 2;
+}
+.tape {
+  z-index: 1;
+}
+.course {
+  position: relative;
+  pointer-events: none;
+}
+.course-pitch {
+  position: absolute;
+  left: 0;
+  width: 200px;
+}
+.course-pitch svg {
+  display: block;
+  overflow: visible;
+}
+.course-ball {
+  position: absolute;
+  inset: 0;
+}
+.course-scene {
+  -webkit-mask: linear-gradient(transparent calc(var(--passed, 0px) + 12px), #000 calc(var(--passed, 0px) + 48px));
+  mask: linear-gradient(transparent calc(var(--passed, 0px) + 12px), #000 calc(var(--passed, 0px) + 48px));
+}
+.course-trail {
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 7;
+}
+.course-net {
+  transform-box: fill-box;
+  transform-origin: top;
+}
+.course-net.is-hit {
+  animation: net-hit 600ms ease-out;
+}
+@keyframes net-hit {
+  25% {
+    transform: scaleY(1.2);
+  }
+  55% {
+    transform: scaleY(0.94);
+  }
+  80% {
+    transform: scaleY(1.05);
+  }
+}
+.course-cheer {
+  position: absolute;
+  top: calc(100% + 0.625rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font: italic 22px/1.2 var(--font-serif);
+  color: var(--ink);
+}
+.course-cheer small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+}
+.course-cheer,
+.year-pitch-cheer {
+  opacity: 0;
+  transition: opacity 250ms;
+}
+:is(.course-cheer, .year-pitch-cheer).is-on {
+  opacity: 1;
+}
+
+.yg-quest {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.25rem 0 0 var(--label);
+  font: italic 14px/1.4 var(--font-serif);
+  color: var(--fg);
+}
+.yg-quest svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* phones: the pinned year bar doubles as the pitch */
+.year-pitch {
+  display: none;
+}
+@media (max-width: 767px) {
+  .course {
+    display: none;
+  }
+  .yg-axis {
+    height: 56px;
+    padding-top: 26px;
+  }
+  .yg-lines {
+    top: 62px;
+  }
+  .yg-group {
+    scroll-margin-top: 4.75rem;
+  }
+  .year-pitch {
+    display: block;
+    position: absolute;
+    top: -26px;
+    left: 0;
+    right: 0;
+    height: 26px;
+    pointer-events: none;
+  }
+  .year-pitch svg {
+    display: block;
+    overflow: visible;
+  }
+}
+.year-pitch-cheer {
+  font: italic 16px var(--font-serif);
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+
+.penalty {
+  max-width: 20rem;
+  margin: 2.25rem auto 0.5rem;
+  text-align: center;
+}
+.penalty-goal {
+  position: relative;
+  opacity: 0.4;
+  transition: opacity 400ms;
+}
+.penalty.is-won .penalty-goal {
+  opacity: 1;
+}
+.penalty-goal svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.penalty-move {
+  transition: transform 260ms var(--ease);
+}
+.penalty.is-shooting .penalty-move {
+  transition: transform 520ms cubic-bezier(0.2, 0.6, 0.35, 1);
+}
+.penalty-aims {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.penalty-aims button {
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.penalty-aims button:disabled {
+  cursor: default;
+}
+.penalty-aims button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.penalty-say {
+  margin: 0.25rem 0 0;
+  font: italic 17px/1.4 var(--font-serif);
+  color: var(--muted);
+}
+.penalty.is-won .penalty-say {
+  color: var(--ink);
+}
+
 /* Reduce Motion: drop anything that travels or scales, keep fades, colour
    changes and the short open/close so the page still responds. */
 @media (prefers-reduced-motion: reduce) {
@@ -1294,6 +1605,9 @@ a.btn-accent:hover {
   }
   .ink-mark path {
     animation-duration: 1ms;
+  }
+  .course-net.is-hit {
+    animation: none;
   }
   .is-drawing .yg-bar {
     transform: none;
