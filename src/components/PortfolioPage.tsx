@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import Hero from "@/components/ledger/Hero"
 import Section from "@/components/ledger/Section"
 import YearGrid from "@/components/ledger/YearGrid"
 import Tape from "@/components/ledger/Tape"
 import Torch from "@/components/ledger/Torch"
 import ThemeToggle from "@/components/ledger/ThemeToggle"
+import Course from "@/components/football/Course"
+import Penalty, { type PenaltyScore } from "@/components/football/Penalty"
 import Contact from "@/components/sections/Contact"
 import { profile, socials } from "@/data/profile"
 
@@ -24,6 +26,11 @@ const copyrightYear = Math.max(2027, Number(inAuckland(new Date(), { year: "nume
 
 export default function PortfolioPage() {
   const [openId, setOpenId] = useState<string | null>(null)
+  const [wonPenalty, setWonPenalty] = useState(false)
+  const [penalties, setPenalties] = useState<PenaltyScore>({ goals: 0, shots: 0 })
+  const [reached, setReached] = useState(0)
+  const reach = useCallback((n: number) => setReached((prev) => Math.max(prev, n)), [])
+  const winPenalty = useCallback(() => setWonPenalty(true), [])
 
   // The browser looks for #contact etc. before React has drawn the page, so
   // jump to the linked section ourselves once it exists and the fonts are in.
@@ -42,7 +49,14 @@ export default function PortfolioPage() {
           <Hero />
 
           <Section id="timeline" label="Timeline" totals major>
-            <YearGrid openId={openId} onOpenChange={setOpenId} />
+            <YearGrid openId={openId} onOpenChange={setOpenId} onScore={winPenalty} />
+            <Penalty
+              won={wonPenalty}
+              score={penalties}
+              onShot={(goal) =>
+                setPenalties((p) => ({ goals: p.goals + (goal ? 1 : 0), shots: p.shots + 1 }))
+              }
+            />
           </Section>
 
           <Section id="contact" label="Contact" totals major>
@@ -71,7 +85,8 @@ export default function PortfolioPage() {
             </ul>
           </Section>
         </main>
-        <Tape />
+        <Course onReach={reach} onScore={winPenalty} />
+        <Tape reached={reached} penalties={penalties} />
       </div>
       <footer className="colophon num">
         <span>

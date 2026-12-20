@@ -8,12 +8,15 @@ import {
   type CSSProperties,
 } from "react"
 import { NOW, START_YEAR, month, timeline, type TimelineItem } from "@/data/timeline"
+import { Ball } from "@/components/football/Pieces"
+import YearPitch from "@/components/football/YearPitch"
 import { cn } from "@/lib/utils"
 
 /** Visible range: Jan 2022 to a little past today, so ongoing bars can fade out. */
 const DOMAIN: [number, number] = [0, NOW + 4]
 const pct = (v: number) => ((v - DOMAIN[0]) / (DOMAIN[1] - DOMAIN[0])) * 100
 const years = Array.from({ length: Math.floor((NOW - 1) / 12) + 1 }, (_, i) => START_YEAR + i)
+const yearLines = years.map((y) => pct(month(y, 1)))
 const groups = ["Work", "Projects", "Education"] as const
 /** Keeps links from the old site (/#experience, /#projects, /#education) working. */
 const GROUP_ANCHORS = { Work: "experience", Projects: "projects", Education: "education" }
@@ -24,6 +27,8 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 type Nudge = { id: string; kind: "peek" | "glint" } | null
 
 interface YearGridProps {
+  /** The ball has reached the goal at the end of the timeline */
+  onScore: () => void
   openId: string | null
   onOpenChange: (id: string | null) => void
 }
@@ -33,7 +38,7 @@ interface YearGridProps {
  * Until a visitor opens a row, one row at a time briefly peeks open (or, with
  * reduced motion, lights up) to show there is more inside.
  */
-export default function YearGrid({ openId, onOpenChange }: YearGridProps) {
+export default function YearGrid({ openId, onOpenChange, onScore }: YearGridProps) {
   const ref = useRef<HTMLDivElement>(null)
   const axisRef = useRef<HTMLDivElement>(null)
   const [stuck, setStuck] = useState(false)
@@ -135,9 +140,13 @@ export default function YearGrid({ openId, onOpenChange }: YearGridProps) {
     document.fonts.ready.then(() => live && place())
     const ro = new ResizeObserver(place)
     ro.observe(el)
+    // and whenever callouts are replaced, since new ones start out unplaced
+    const mo = new MutationObserver(place)
+    mo.observe(el, { childList: true, subtree: true })
     return () => {
       live = false
       ro.disconnect()
+      mo.disconnect()
     }
   }, [])
 
@@ -209,64 +218,91 @@ export default function YearGrid({ openId, onOpenChange }: YearGridProps) {
   let rowIndex = 0
 
   return (
-    <div ref={ref} className={cn("yg", drawn ? "is-drawn" : "is-drawing", openId && "has-open")}>
-      <div ref={axisRef} className={cn("yg-axis", stuck && "is-stuck")} aria-hidden="true">
-        <span />
-        <div className="yg-ticks">
-          {years.map((y) => (
-            <span key={y} className="yg-tick" style={{ left: `${pct(month(y, 1))}%` }}>
-              {y}
-            </span>
-          ))}
-          <span className="yg-tick is-now" style={{ left: `${pct(NOW)}%` }}>
-            Now
+    <>
+      <div className="yg-intro">
+        <div className="yg-legend" aria-hidden="true">
+          <span>
+            <i className="lg-role" />
+            Role or study
+          </span>
+          <span>
+            <i className="lg-proj" />
+            Project
+          </span>
+          <span>
+            <i className="lg-ms" />
+            Highlight
+          </span>
+          <span>
+            <i className="lg-now" />
+            Ongoing
           </span>
         </div>
+        <p className={cn("yg-hint", everOpened && "is-gone")}>
+          Click any row for details · <kbd>Esc</kbd> to close
+        </p>
+        <p className="yg-quest">
+          <svg viewBox="-12 -12 24 24" aria-hidden="true">
+            <Ball />
+          </svg>
+          Scroll the ball into the goal to win a penalty
+        </p>
       </div>
-
-      <div className="yg-legend" aria-hidden="true">
-        <span>
-          <i className="lg-role" />
-          Role or study
-        </span>
-        <span>
-          <i className="lg-proj" />
-          Project
-        </span>
-        <span>
-          <i className="lg-ms" />
-          Highlight
-        </span>
-        <span>
-          <i className="lg-now" />
-          Ongoing
-        </span>
-      </div>
-      <p className={cn("yg-hint", everOpened && "is-gone")}>
-        Click any row for details · <kbd>Esc</kbd> to close
-      </p>
-
-      {groups.map((group) => (
-        <Fragment key={group}>
-          <h3 className="yg-group" id={GROUP_ANCHORS[group]}>
-            {group}
-          </h3>
-          {timeline
-            .filter((t) => t.group === group)
-            .map((item) => (
-              <Row
-                key={item.id}
-                item={item}
-                index={rowIndex++}
-                open={openId === item.id}
-                nudge={nudge?.id === item.id ? nudge.kind : null}
-                panelId={`${baseId}-${item.id}`}
-                onToggle={() => toggle(item.id)}
-              />
+      <div ref={ref} className={cn("yg", drawn ? "is-drawn" : "is-drawing", openId && "has-open")}>
+        <div ref={axisRef} className={cn("yg-axis", stuck && "is-stuck")} aria-hidden="true">
+          <span />
+          <div className="yg-ticks">
+            {years.map((y) => (
+              <span key={y} className="yg-tick" style={{ left: `${pct(month(y, 1))}%` }}>
+                {y}
+              </span>
             ))}
-        </Fragment>
+            <span className="yg-tick is-now" style={{ left: `${pct(NOW)}%` }}>
+              Now
+            </span>
+            <YearPitch years={yearLines} now={pct(NOW)} onScore={onScore} />
+          </div>
+        </div>
+
+        {/* one unbroken line per year, from the axis to the end of the timeline */}
+        <div className="yg-lines" aria-hidden="true">
+          <Guides />
+        </div>
+
+        {groups.map((group) => (
+          <Fragment key={group}>
+            <h3 className="yg-group" id={GROUP_ANCHORS[group]}>
+              {group}
+            </h3>
+            {timeline
+              .filter((t) => t.group === group)
+              .map((item) => (
+                <Row
+                  key={item.id}
+                  item={item}
+                  index={rowIndex++}
+                  open={openId === item.id}
+                  nudge={nudge?.id === item.id ? nudge.kind : null}
+                  panelId={`${baseId}-${item.id}`}
+                  onToggle={() => toggle(item.id)}
+                />
+              ))}
+          </Fragment>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/** A faint line for each year, and the dashed "Now" line. */
+function Guides() {
+  return (
+    <span className="yg-guides">
+      {yearLines.map((at) => (
+        <i key={at} style={{ left: `${at}%` }} />
       ))}
-    </div>
+      <i className="is-now" style={{ left: `${pct(NOW)}%` }} />
+    </span>
   )
 }
 
@@ -310,6 +346,7 @@ function Row({ item, index, open, nudge, panelId, onToggle }: RowProps) {
             } as CSSProperties
           }
         >
+          <Guides />
           {item.spans.map(([a, b]) => {
             const ongoing = b >= NOW
             const end = ongoing ? NOW + 3 : b
@@ -326,7 +363,6 @@ function Row({ item, index, open, nudge, panelId, onToggle }: RowProps) {
               />
             )
           })}
-          <i className="yg-nowline" style={{ left: `${pct(NOW)}%` }} />
           {item.milestones.map((m, k) => {
             const at = pct(m.at)
             return (
